@@ -26,6 +26,17 @@
 #import <Security/Security.h>
 #import <libroot.h>
 
+#if TARGET_OS_TV
+extern int ts_posix_spawn(pid_t * __restrict, const char * __restrict, const posix_spawn_file_actions_t *, const posix_spawnattr_t * __restrict, char *const[], char *const[]) __asm__("_posix_spawn");
+extern int ts_posix_spawn_file_actions_init(posix_spawn_file_actions_t *) __asm__("_posix_spawn_file_actions_init");
+extern int ts_posix_spawn_file_actions_adddup2(posix_spawn_file_actions_t *, int, int) __asm__("_posix_spawn_file_actions_adddup2");
+extern int ts_posix_spawn_file_actions_addclose(posix_spawn_file_actions_t *, int) __asm__("_posix_spawn_file_actions_addclose");
+#define posix_spawn ts_posix_spawn
+#define posix_spawn_file_actions_init ts_posix_spawn_file_actions_init
+#define posix_spawn_file_actions_adddup2 ts_posix_spawn_file_actions_adddup2
+#define posix_spawn_file_actions_addclose ts_posix_spawn_file_actions_addclose
+#endif
+
 #ifdef EMBEDDED_ROOT_HELPER
 #define MAIN_NAME rootHelperMain
 #else
@@ -41,7 +52,26 @@ extern mach_msg_return_t SBReloadIconForIdentifier(mach_port_t machport, const c
 extern NSString* BKSActivateForEventOptionTypeBackgroundContentFetching;
 extern NSString* BKSOpenApplicationOptionKeyActivateForEvent;
 
-extern void BKSTerminateApplicationForReasonAndReportWithDescription(NSString *bundleID, int reasonID, bool report, NSString *description);
+static void *TSRootHelperLoadFramework(NSString *name)
+{
+	NSString *path = [NSString stringWithFormat:@"/System/Library/PrivateFrameworks/%@.framework/%@", name, name];
+	return dlopen(path.fileSystemRepresentation, RTLD_LAZY | RTLD_LOCAL);
+}
+
+static Class TSRootHelperAppContainerClass(void)
+{
+	TSRootHelperLoadFramework(@"MobileContainerManager");
+	return NSClassFromString(@"MCMAppContainer");
+}
+
+static void TSRootHelperTerminateApplication(NSString *bundleID, int reasonID, bool report, NSString *description)
+{
+	void *framework = TSRootHelperLoadFramework(@"BackBoardServices");
+	typedef void (*TerminateApplicationFunction)(NSString *, int, bool, NSString *);
+	TerminateApplicationFunction terminate = framework ? dlsym(framework, "BKSTerminateApplicationForReasonAndReportWithDescription") : NULL;
+	if(terminate) terminate(bundleID, reasonID, report, description);
+	else NSLog(@"BackBoardServices application termination is unavailable");
+}
 
 #define kCFPreferencesNoContainer CFSTR("kCFPreferencesNoContainer")
 
@@ -912,7 +942,7 @@ int installApp(NSString* appPackagePath, BOOL sign, BOOL force, BOOL isTSUpdate,
 		};
 	}
 
-	MCMAppContainer* appContainer = [MCMAppContainer containerWithIdentifier:appId createIfNecessary:NO existed:nil error:nil];
+	MCMAppContainer* appContainer = [(id)TSRootHelperAppContainerClass() containerWithIdentifier:appId createIfNecessary:NO existed:nil error:nil];
 	if(appContainer)
 	{
 		// App update
@@ -940,7 +970,7 @@ int installApp(NSString* appPackagePath, BOOL sign, BOOL force, BOOL isTSUpdate,
 		// Terminate app if it's still running
 		if(!isTSUpdate)
 		{
-			BKSTerminateApplicationForReasonAndReportWithDescription(appId, 5, false, @"TrollStore - App updated");
+			TSRootHelperTerminateApplication(appId, 5, false, @"TrollStore - App updated");
 		}
 
 		NSLog(@"[installApp] replacing existing app with new version");
@@ -1013,7 +1043,7 @@ int installApp(NSString* appPackagePath, BOOL sign, BOOL force, BOOL isTSUpdate,
 			NSLog(@"[installApp] doing custom installation using MCMAppContainer");
 
 			NSError* mcmError;
-			appContainer = [MCMAppContainer containerWithIdentifier:appId createIfNecessary:YES existed:nil error:&mcmError];
+			appContainer = [(id)TSRootHelperAppContainerClass() containerWithIdentifier:appId createIfNecessary:YES existed:nil error:&mcmError];
 
 			if(!appContainer || mcmError)
 			{
@@ -1038,7 +1068,7 @@ int installApp(NSString* appPackagePath, BOOL sign, BOOL force, BOOL isTSUpdate,
 		}
 	}
 
-	appContainer = [MCMAppContainer containerWithIdentifier:appId createIfNecessary:NO existed:nil error:nil];
+	appContainer = [(id)TSRootHelperAppContainerClass() containerWithIdentifier:appId createIfNecessary:NO existed:nil error:nil];
 
 	// Mark app as TrollStore app
 	NSURL* trollStoreMarkURL = [appContainer.url URLByAppendingPathComponent:TS_ACTIVE_MARKER];
@@ -1399,23 +1429,50 @@ void installPersistenceHelper(NSString* systemAppId, NSString *persistenceHelper
 		rootHelperBinary = [trollStoreAppPath() stringByAppendingPathComponent:@"trollstorehelper"];
 	}
 	LSApplicationProxy* appProxy = [LSApplicationProxy applicationProxyForIdentifier:systemAppId];
-	if(!appProxy || ![appProxy.bundleType isEqualToString:@"System"]) return;
+	if(!appProxy) return;
+
+	NSString* bundlePath = appProxy.bundleURL.path;
+	NSString* resolvedBundlePath = bundlePath.stringByResolvingSymlinksInPath;
+	BOOL isSystemApp = [appProxy.bundleType isEqualToString:@"System"];
+	BOOL isContainerUserApp = [appProxy.bundleType isEqualToString:@"User"] && [resolvedBundlePath hasPrefix:@"/private/var/containers"];
+	if(!isSystemApp && !isContainerUserApp) return;
+
+	if([systemAppId isEqualToString:@"com.opa334.TrollStore"] || [systemAppId isEqualToString:@"com.opa334.TrollStoreLite"]) return;
+	NSURL* activeMarkURL = [appProxy.bundleURL.URLByDeletingLastPathComponent URLByAppendingPathComponent:TS_ACTIVE_MARKER];
+	NSURL* inactiveMarkURL = [appProxy.bundleURL.URLByDeletingLastPathComponent URLByAppendingPathComponent:TS_INACTIVE_MARKER];
+	if([activeMarkURL checkResourceIsReachableAndReturnError:nil] || [inactiveMarkURL checkResourceIsReachableAndReturnError:nil]) return;
 
 	NSString* executablePath = appProxy.canonicalExecutablePath;
-	NSString* bundlePath = appProxy.bundleURL.path;
-	NSString* backupPath = [bundlePath stringByAppendingPathComponent:[[executablePath lastPathComponent] stringByAppendingString:@"_TROLLSTORE_BACKUP"]];
+	if(!executablePath)
+	{
+		NSBundle* appBundle = [NSBundle bundleWithPath:bundlePath];
+		executablePath = [bundlePath stringByAppendingPathComponent:[appBundle objectForInfoDictionaryKey:@"CFBundleExecutable"]];
+	}
+	if(!executablePath.length || !bundlePath.length) return;
 
+	NSString* backupPath = [bundlePath stringByAppendingPathComponent:[[executablePath lastPathComponent] stringByAppendingString:@"_TROLLSTORE_BACKUP"]];
 	if([[NSFileManager defaultManager] fileExistsAtPath:backupPath]) return;
 
-	if(![[NSFileManager defaultManager] moveItemAtPath:executablePath toPath:backupPath error:nil]) return;
+	NSDictionary* existingEntitlements = dumpEntitlementsFromBinaryAtPath(executablePath);
+	BOOL alreadyEmbeddedHelper = [existingEntitlements[@"application-identifier"] isEqualToString:@"com.opa334.trollstorepersistencehelper"];
+	BOOL movedOriginalToBackup = NO;
+
+	if(!alreadyEmbeddedHelper)
+	{
+		if(![[NSFileManager defaultManager] moveItemAtPath:executablePath toPath:backupPath error:nil]) return;
+		movedOriginalToBackup = YES;
+	}
 
 	if(!_installPersistenceHelper(appProxy, persistenceHelperBinary, rootHelperBinary))
 	{
-		[[NSFileManager defaultManager] moveItemAtPath:backupPath toPath:executablePath error:nil];
+		if(movedOriginalToBackup)
+		{
+			[[NSFileManager defaultManager] moveItemAtPath:backupPath toPath:executablePath error:nil];
+		}
 		return;
 	}
 
-	BKSTerminateApplicationForReasonAndReportWithDescription(systemAppId, 5, false, @"TrollStore - Reload persistence helper");
+	TSRootHelperTerminateApplication(systemAppId, 5, false, @"TrollStore - Reload persistence helper");
 }
 
 void unregisterUserPersistenceHelper()
@@ -1430,24 +1487,31 @@ void unregisterUserPersistenceHelper()
 
 void uninstallPersistenceHelper(void)
 {
-	LSApplicationProxy* systemAppProxy = findPersistenceHelperApp(PERSISTENCE_HELPER_TYPE_SYSTEM);
-	if(systemAppProxy)
+	LSApplicationProxy* helperProxy = findPersistenceHelperApp(PERSISTENCE_HELPER_TYPE_ALL);
+	if(helperProxy)
 	{
-		NSString* executablePath = systemAppProxy.canonicalExecutablePath;
-		NSString* bundlePath = systemAppProxy.bundleURL.path;
+		NSString* bundlePath = helperProxy.bundleURL.path;
+		NSString* executablePath = helperProxy.canonicalExecutablePath;
+		if(!executablePath)
+		{
+			NSBundle* appBundle = [NSBundle bundleWithPath:bundlePath];
+			executablePath = [bundlePath stringByAppendingPathComponent:[appBundle objectForInfoDictionaryKey:@"CFBundleExecutable"]];
+		}
 		NSString* backupPath = [bundlePath stringByAppendingPathComponent:[[executablePath lastPathComponent] stringByAppendingString:@"_TROLLSTORE_BACKUP"]];
-		if(![[NSFileManager defaultManager] fileExistsAtPath:backupPath]) return;
+		if([[NSFileManager defaultManager] fileExistsAtPath:backupPath])
+		{
+			NSString* helperPath = [bundlePath stringByAppendingPathComponent:@"trollstorehelper"];
+			NSString* markPath = [bundlePath stringByAppendingPathComponent:@".TrollStorePersistenceHelper"];
 
-		NSString* helperPath = [bundlePath stringByAppendingPathComponent:@"trollstorehelper"];
-		NSString* markPath = [bundlePath stringByAppendingPathComponent:@".TrollStorePersistenceHelper"];
+			[[NSFileManager defaultManager] removeItemAtPath:executablePath error:nil];
+			[[NSFileManager defaultManager] removeItemAtPath:markPath error:nil];
+			[[NSFileManager defaultManager] removeItemAtPath:helperPath error:nil];
 
-		[[NSFileManager defaultManager] removeItemAtPath:executablePath error:nil];
-		[[NSFileManager defaultManager] removeItemAtPath:markPath error:nil];
-		[[NSFileManager defaultManager] removeItemAtPath:helperPath error:nil];
+			[[NSFileManager defaultManager] moveItemAtPath:backupPath toPath:executablePath error:nil];
 
-		[[NSFileManager defaultManager] moveItemAtPath:backupPath toPath:executablePath error:nil];
-
-		BKSTerminateApplicationForReasonAndReportWithDescription(systemAppProxy.bundleIdentifier, 5, false, @"TrollStore - Reload persistence helper");
+			TSRootHelperTerminateApplication(helperProxy.bundleIdentifier, 5, false, @"TrollStore - Reload persistence helper");
+			return;
+		}
 	}
 
 	LSApplicationProxy* userAppProxy = findPersistenceHelperApp(PERSISTENCE_HELPER_TYPE_USER);
@@ -1595,7 +1659,9 @@ int MAIN_NAME(int argc, char *argv[], char *envp[])
 		}
 		else if([cmd isEqualToString:@"reboot"])
 		{
-			[[FBSSystemService sharedService] reboot];
+			TSRootHelperLoadFramework(@"FrontBoardServices");
+			FBSSystemService *service = [(id)NSClassFromString(@"FBSSystemService") sharedService];
+			[service reboot];
 			// Give the system some time to reboot
 			sleep(1);
 		}

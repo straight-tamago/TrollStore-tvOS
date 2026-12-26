@@ -61,7 +61,11 @@ static UIAlertController* g_activityController;
 
 + (void)stopActivityWithCompletion:(void (^)(void))completionBlock
 {
-	if(!self.activityController) return;
+	if(!self.activityController)
+	{
+		if(completionBlock) completionBlock();
+		return;
+	}
 
 	[self.activityController dismissViewControllerAnimated:YES completion:^
 	{

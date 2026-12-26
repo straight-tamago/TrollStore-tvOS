@@ -2,13 +2,27 @@
 #import "TSAppInfo.h"
 #import <CoreServices.h>
 
-@interface TSAppTableViewController : UITableViewController <UISearchResultsUpdating, UIDocumentPickerDelegate, LSApplicationWorkspaceObserverProtocol>
+typedef NS_ENUM(NSInteger, TSAppsFilterMode) {
+	TSAppsFilterAll = 0,
+	TSAppsFilterSystem,
+	TSAppsFilterUser,
+	TSAppsFilterJIT
+};
+
+@interface TSAppTableViewController : UIViewController <LSApplicationWorkspaceObserverProtocol>
 {
-    UIImage* _placeholderIcon;
-    NSArray<TSAppInfo*>* _cachedAppInfos;
-    NSMutableDictionary* _cachedIcons;
-    UISearchController* _searchController;
-	NSString* _searchKey;
+	UIImage *_placeholderIcon;
+	NSArray<TSAppInfo *> *_cachedAppInfos;
+	NSMutableDictionary<NSString *, UIImage *> *_cachedIcons;
+	NSMutableDictionary<NSString *, NSNumber *> *_cachedSizes;
+	NSString *_searchKey;
 }
+
+@property (nonatomic, copy) void (^onStatsChanged)(NSUInteger appCount, int64_t totalAppsBytes);
+
+- (void)installFromURLTapped;
+- (void)presentSearchPrompt;
+- (NSUInteger)totalInstalledAppCount;
+- (int64_t)totalInstalledAppsBytes;
 
 @end

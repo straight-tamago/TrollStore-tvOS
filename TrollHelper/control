@@ -1,8 +1,8 @@
 Package: com.opa334.trollstorehelper
 Name: TrollStore Helper
-Version: 2.1
-Architecture: iphoneos-arm
-Description: Helper utility to install and manage TrollStore!
+Version: 2.1.1
+Architecture: appletvos-arm64
+Description: Helper utility to install and manage TrollStore on tvOS
 Maintainer: opa334
 Author: opa334
 Section: Applications

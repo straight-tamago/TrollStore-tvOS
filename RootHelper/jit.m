@@ -1,5 +1,6 @@
 @import Foundation;
 @import Darwin;
+#include <dlfcn.h>
 
 @interface RBSProcessPredicate
 + (instancetype)predicateMatchingBundleIdentifier:(NSString *)bundleID;
@@ -18,8 +19,15 @@ int enableJIT(NSString *bundleID) {
 #ifdef EMBEDDED_ROOT_HELPER
  	return -1;
 #else
- 	RBSProcessPredicate *predicate = [RBSProcessPredicate predicateMatchingBundleIdentifier:bundleID];
-	RBSProcessHandle* process = [RBSProcessHandle handleForPredicate:predicate error:nil];
+	dlopen("/System/Library/PrivateFrameworks/RunningBoardServices.framework/RunningBoardServices", RTLD_NOW);
+	Class RBSProcessPredicateClass = NSClassFromString(@"RBSProcessPredicate");
+	Class RBSProcessHandleClass = NSClassFromString(@"RBSProcessHandle");
+	if (!RBSProcessPredicateClass || !RBSProcessHandleClass) {
+		return ESRCH;
+	}
+
+ 	RBSProcessPredicate *predicate = [RBSProcessPredicateClass predicateMatchingBundleIdentifier:bundleID];
+	RBSProcessHandle* process = [RBSProcessHandleClass handleForPredicate:predicate error:nil];
 	int pid = process.rbs_pid;
 
 	if (!pid)

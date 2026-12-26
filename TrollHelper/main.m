@@ -5,6 +5,7 @@
 #import <TSUtil.h>
 #import <objc/runtime.h>
 
+#if !TARGET_OS_TV
 BOOL sceneDelegateFix(void)
 {
 	NSString* sceneDelegateClassName = nil;
@@ -64,6 +65,7 @@ BOOL sceneDelegateFix(void)
 
 	return NO;
 }
+#endif
 
 int main(int argc, char *argv[], char *envp[]) {
 	@autoreleasepool {
@@ -78,6 +80,7 @@ int main(int argc, char *argv[], char *envp[]) {
 		#endif
 
 		chineseWifiFixup();
+#if !TARGET_OS_TV
 		if(sceneDelegateFix())
 		{
 			return UIApplicationMain(argc, argv, nil, NSStringFromClass(TSHAppDelegateWithScene.class));
@@ -86,5 +89,8 @@ int main(int argc, char *argv[], char *envp[]) {
 		{
 			return UIApplicationMain(argc, argv, nil, NSStringFromClass(TSHAppDelegateNoScene.class));
 		}
+#else
+		return UIApplicationMain(argc, argv, nil, NSStringFromClass(TSHAppDelegateNoScene.class));
+#endif
 	}
 }

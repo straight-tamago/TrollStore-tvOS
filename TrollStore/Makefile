@@ -9,8 +9,9 @@ include $(THEOS)/makefiles/common.mk
 APPLICATION_NAME = TrollStore
 
 TrollStore_FILES = $(wildcard *.m) $(wildcard ../Shared/*.m)
-TrollStore_FRAMEWORKS = UIKit CoreGraphics CoreServices CoreTelephony
+TrollStore_FRAMEWORKS = UIKit CoreGraphics CoreServices Security
 TrollStore_PRIVATE_FRAMEWORKS = Preferences MobileIcons MobileContainerManager
+TrollStore_LDFLAGS = -F$(THEOS)/sdks/AppleTVOS12.4.sdk/System/Library/PrivateFrameworks
 TrollStore_LIBRARIES = archive
 TrollStore_CFLAGS = -fobjc-arc -I../Shared -I$(shell brew --prefix)/opt/libarchive/include
 TrollStore_CODESIGN_FLAGS = --entitlements entitlements.plist
