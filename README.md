@@ -8,7 +8,7 @@ Supported versions: 14.0 beta 2 - 16.6.1, 16.7 RC (20H18), 17.0
 
 ## Installing TrollStore
 
-For installing TrollStore, refer to the guides at [ios.cfw.guide](https://ios.cfw.guide/installing-trollstore)
+For installing TrollStore, refer to the guides at ~~[ios.cfw.guide](https://ios.cfw.guide/installing-trollstore)~~
 
 16.7.x (excluding 16.7 RC) and 17.0.1+ will NEVER be supported (unless a third CoreTrust bug is discovered, which is unlikely).
 
@@ -123,7 +123,7 @@ Google Threat Analysis Group - Found the CoreTrust bug as part of an in-the-wild
 
 [@straight-tamago](https://x.com/straight_tamago/)
 
-[@dxcool222](x.com/DXcool223x) - 2.1.1 Update
+[@dxcool222](https://x.com/DXcool223x) - 2.1.1 Update
 
 [Fugu15 Presentation](https://youtu.be/rPTifU1lG7Q)
 
