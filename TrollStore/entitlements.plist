@@ -41,5 +41,9 @@
 	</array>
 	<key>com.apple.springboard.opensensitiveurl</key>
 	<true/>
+	<key>com.apple.private.airdrop.settings</key>
+	<true/>
+	<key>com.apple.private.airdrop.discovery</key>
+	<true/>
 </dict>
 </plist>

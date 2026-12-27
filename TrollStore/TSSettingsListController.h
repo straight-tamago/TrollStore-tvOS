@@ -1,10 +1,7 @@
-#import "TSListControllerShared.h"
+#import <UIKit/UIKit.h>
 
-@interface TSSettingsListController : TSListControllerShared
-{
-    PSSpecifier* _installPersistenceHelperSpecifier;
-    NSString* _newerVersion;
-    NSString* _newerLdidVersion;
-    BOOL _devModeEnabled;
-}
+@interface TSSettingsListController : UIViewController
+- (void)checkForUpdatesPressed;
+- (void)reloadSettings;
+- (NSDictionary *)collectPersistenceDiagnosticsSummary;
 @end

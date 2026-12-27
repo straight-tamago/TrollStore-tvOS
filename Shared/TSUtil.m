@@ -2,6 +2,7 @@
 
 #import <Foundation/Foundation.h>
 #import <spawn.h>
+#import <dlfcn.h>
 #import <sys/sysctl.h>
 #import <mach-o/dyld.h>
 #import <libroot.h>
@@ -16,8 +17,24 @@ extern int posix_spawnattr_set_persona_np(const posix_spawnattr_t* __restrict, u
 extern int posix_spawnattr_set_persona_uid_np(const posix_spawnattr_t* __restrict, uid_t);
 extern int posix_spawnattr_set_persona_gid_np(const posix_spawnattr_t* __restrict, uid_t);
 
+#if TARGET_OS_TV
+extern int ts_posix_spawn(pid_t * __restrict, const char * __restrict, const posix_spawn_file_actions_t *, const posix_spawnattr_t * __restrict, char *const[], char *const[]) __asm__("_posix_spawn");
+extern int ts_posix_spawnattr_init(posix_spawnattr_t *) __asm__("_posix_spawnattr_init");
+extern int ts_posix_spawnattr_destroy(posix_spawnattr_t *) __asm__("_posix_spawnattr_destroy");
+extern int ts_posix_spawn_file_actions_init(posix_spawn_file_actions_t *) __asm__("_posix_spawn_file_actions_init");
+extern int ts_posix_spawn_file_actions_adddup2(posix_spawn_file_actions_t *, int, int) __asm__("_posix_spawn_file_actions_adddup2");
+extern int ts_posix_spawn_file_actions_addclose(posix_spawn_file_actions_t *, int) __asm__("_posix_spawn_file_actions_addclose");
+#define posix_spawn ts_posix_spawn
+#define posix_spawnattr_init ts_posix_spawnattr_init
+#define posix_spawnattr_destroy ts_posix_spawnattr_destroy
+#define posix_spawn_file_actions_init ts_posix_spawn_file_actions_init
+#define posix_spawn_file_actions_adddup2 ts_posix_spawn_file_actions_adddup2
+#define posix_spawn_file_actions_addclose ts_posix_spawn_file_actions_addclose
+#endif
+
 void chineseWifiFixup(void)
 {
+#if !TARGET_OS_TV
 	_CTServerConnectionSetCellularUsagePolicy(
 		_CTServerConnectionCreate(kCFAllocatorDefault, NULL, NULL),
 		NSBundle.mainBundle.bundleIdentifier,
@@ -26,6 +43,7 @@ void chineseWifiFixup(void)
 			@"kCTWiFiDataUsagePolicy" : @"kCTCellularDataUsagePolicyAlwaysAllow"
 		}
 	);
+#endif
 }
 
 NSString *getExecutablePath(void)
@@ -409,7 +427,12 @@ NSArray *trollStoreInactiveInstalledAppBundlePaths(void)
 NSString* trollStorePath()
 {
 	NSError* mcmError;
+#if TARGET_OS_TV
+	dlopen("/System/Library/PrivateFrameworks/MobileContainerManager.framework/MobileContainerManager", RTLD_LAZY | RTLD_LOCAL);
+	MCMAppContainer* appContainer = [(id)NSClassFromString(@"MCMAppContainer") containerWithIdentifier:APP_ID createIfNecessary:NO existed:NULL error:&mcmError];
+#else
 	MCMAppContainer* appContainer = [MCMAppContainer containerWithIdentifier:APP_ID createIfNecessary:NO existed:NULL error:&mcmError];
+#endif
 	if(!appContainer) return nil;
 	return appContainer.url.path;
 }
@@ -432,7 +455,8 @@ LSApplicationProxy* findPersistenceHelperApp(PERSISTENCE_HELPER_TYPE allowedType
 	{
 		if(appProxy.installed && !appProxy.restricted)
 		{
-			if([appProxy.bundleURL.path hasPrefix:@"/private/var/containers"])
+			NSString *resolvedBundlePath = appProxy.bundleURL.path.stringByResolvingSymlinksInPath;
+			if([resolvedBundlePath hasPrefix:@"/private/var/containers"])
 			{
 				NSURL* trollStorePersistenceMarkURL = [appProxy.bundleURL URLByAppendingPathComponent:@".TrollStorePersistenceHelper"];
 				if([trollStorePersistenceMarkURL checkResourceIsReachableAndReturnError:nil])

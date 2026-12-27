@@ -49,16 +49,17 @@
 	<string>????</string>
 	<key>CFBundleSupportedPlatforms</key>
 	<array>
-		<string>iPhoneOS</string>
+		<string>AppleTVOS</string>
 	</array>
+	<key>CFBundleShortVersionString</key>
+	<string>2.1.1</string>
 	<key>CFBundleVersion</key>
-	<string>2.1</string>
+	<string>2.1.1</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIDeviceFamily</key>
 	<array>
-		<integer>1</integer>
-		<integer>2</integer>
+		<integer>3</integer>
 	</array>
 	<key>UIRequiredDeviceCapabilities</key>
 	<array>

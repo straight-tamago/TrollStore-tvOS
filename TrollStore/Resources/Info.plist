@@ -40,7 +40,7 @@
 	<key>CFBundleExecutable</key>
 	<string>TrollStore</string>
 	<key>CFBundleDisplayName</key>
-	<string>TrollStore Lite</string>
+	<string>TrollStore</string>
 	<key>CFBundleIcons</key>
 	<dict>
 		<key>CFBundlePrimaryIcon</key>
@@ -65,8 +65,10 @@
 			</array>
 		</dict>
 	</array>
+	<key>CFBundleShortVersionString</key>
+	<string>2.1.1</string>
 	<key>CFBundleVersion</key>
-	<string>2.1</string>
+	<string>2.1.1</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
@@ -100,8 +102,7 @@
 	</dict>
 	<key>UIDeviceFamily</key>
 	<array>
-		<integer>1</integer>
-		<integer>2</integer>
+		<integer>3</integer>
 	</array>
 	<key>UILaunchImages</key>
 	<array>
@@ -130,7 +131,7 @@
 	<string>LaunchScreen</string>
 	<key>UIRequiredDeviceCapabilities</key>
 	<array>
-		<string>armv7</string>
+		<string>arm64</string>
 	</array>
 	<key>UTExportedTypeDeclarations</key>
 	<array>

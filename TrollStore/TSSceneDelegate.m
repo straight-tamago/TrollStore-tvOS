@@ -3,6 +3,7 @@
 #import "TSUtil.h"
 #import "TSApplicationsManager.h"
 #import "TSInstallationController.h"
+#import "TSAirDropReceiver.h"
 #import <TSPresentationDelegate.h>
 
 @implementation TSSceneDelegate
@@ -172,18 +173,21 @@
 	// This occurs shortly after the scene enters the background, or when its session is discarded.
 	// Release any resources associated with this scene that can be re-created the next time the scene connects.
 	// The scene may re-connect later, as its session was not necessarily discarded (see `application:didDiscardSceneSessions` instead).
+	[[TSAirDropReceiver sharedReceiver] applicationDidEnterBackground];
 }
 
 
 - (void)sceneDidBecomeActive:(UIScene *)scene {
 	// Called when the scene has moved from an inactive state to an active state.
 	// Use this method to restart any tasks that were paused (or not yet started) when the scene was inactive.
+	[[TSAirDropReceiver sharedReceiver] applicationDidBecomeActive];
 }
 
 
 - (void)sceneWillResignActive:(UIScene *)scene {
 	// Called when the scene will move from an active state to an inactive state.
 	// This may occur due to temporary interruptions (ex. an incoming phone call).
+	[[TSAirDropReceiver sharedReceiver] applicationWillResignActive];
 }
 
 
@@ -197,6 +201,7 @@
 	// Called as the scene transitions from the foreground to the background.
 	// Use this method to save data, release shared resources, and store enough scene-specific state information
 	// to restore the scene back to its current state.
+	[[TSAirDropReceiver sharedReceiver] applicationDidEnterBackground];
 }
 
 - (void)scene:(UIScene *)scene openURLContexts:(NSSet<UIOpenURLContext *> *)URLContexts

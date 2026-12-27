@@ -16,13 +16,14 @@ NSDictionary *constructGroupsContainersForEntitlements(NSDictionary *entitlement
 
 	NSString *entitlementForGroups;
 	Class mcmClass;
+	dlopen("/System/Library/PrivateFrameworks/MobileContainerManager.framework/MobileContainerManager", RTLD_LAZY | RTLD_LOCAL);
 	if (systemGroups) {
 		entitlementForGroups = @"com.apple.security.system-groups";
-		mcmClass = [MCMSystemDataContainer class];
+		mcmClass = NSClassFromString(@"MCMSystemDataContainer");
 	}
 	else {
 		entitlementForGroups = @"com.apple.security.application-groups";
-		mcmClass = [MCMSharedDataContainer class];
+		mcmClass = NSClassFromString(@"MCMSharedDataContainer");
 	}
 
 	NSArray *groupIDs = entitlements[entitlementForGroups];

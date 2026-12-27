@@ -61,7 +61,6 @@ extern NSUserDefaults* trollStoreUserDefaults();
 											detail:nil
 											cell:PSStaticTextCell
 											edit:nil];
-		uninstallationMethodSegmentSpecifier.detailControllerClass = [PSListItemsController class];
 		[uninstallationMethodSpecifier setProperty:@YES forKey:@"enabled"];
 		uninstallationMethodSpecifier.identifier = @"uninstallationMethodLabel";
 		[_specifiers addObject:uninstallationMethodSpecifier];
@@ -73,6 +72,7 @@ extern NSUserDefaults* trollStoreUserDefaults();
 											detail:nil
 											cell:PSLinkListCell
 											edit:nil];
+		uninstallationMethodSegmentSpecifier.detailControllerClass = [PSListItemsController class];
 		[uninstallationMethodSegmentSpecifier setProperty:@YES forKey:@"enabled"];
 		uninstallationMethodSegmentSpecifier.identifier = @"uninstallationMethodSegment";
 		[uninstallationMethodSegmentSpecifier setProperty:APP_ID forKey:@"defaults"];
