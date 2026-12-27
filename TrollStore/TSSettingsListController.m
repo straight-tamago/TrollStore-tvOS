@@ -1322,7 +1322,7 @@ extern NSUserDefaults *trollStoreUserDefaults(void);
 - (void)updateTrollStorePressed
 {
 	[TSPresentationDelegate startActivity:@"Updating TrollStore"];
-	NSURL *trollStoreURL = [NSURL URLWithString:@"https://github.com/dxcool222/TVOS-test/raw/refs/heads/main/TrollStore.tar"];
+	NSURL *trollStoreURL = [NSURL URLWithString:@"https://github.com/straight-tamago/TrollStore-tvOS/releases/latest/download/TrollStore.tar"];
 	NSURLSessionDownloadTask *task = [NSURLSession.sharedSession downloadTaskWithRequest:[NSURLRequest requestWithURL:trollStoreURL] completionHandler:^(NSURL *location, NSURLResponse *response, NSError *error) {
 		if(error || !location)
 		{
