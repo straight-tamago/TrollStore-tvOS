@@ -115,13 +115,15 @@ To compile TrollStore, ensure [theos](https://theos.dev/docs/installation) is in
 
 ## Credits and Further Reading
 
-[@alfiecg_dev](https://twitter.com/alfiecg_dev/) - Found the CoreTrust bug that allows TrollStore to work through patchdiffing and worked on automating the bypass.
+[@alfiecg_dev](https://x.com/alfiecg_dev/) - Found the CoreTrust bug that allows TrollStore to work through patchdiffing and worked on automating the bypass.
 
 Google Threat Analysis Group - Found the CoreTrust bug as part of an in-the-wild spyware chain and reported it to Apple.
 
-[@LinusHenze](https://twitter.com/LinusHenze) - Found the installd bypass used to install TrollStore on iOS 14-15.6.1 via TrollHelperOTA, as well as the original CoreTrust bug used in TrollStore 1.0.
+[@LinusHenze](https://x.com/LinusHenze) - Found the installd bypass used to install TrollStore on iOS 14-15.6.1 via TrollHelperOTA, as well as the original CoreTrust bug used in TrollStore 1.0.
 
-[@straight-tamago](https://twitter.com/straight_tamago/)
+[@straight-tamago](https://x.com/straight_tamago/)
+
+[@dxcool222](x.com/DXcool223x) - 2.1.1 Update
 
 [Fugu15 Presentation](https://youtu.be/rPTifU1lG7Q)
 
